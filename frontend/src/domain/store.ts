@@ -5,6 +5,8 @@
 // FR-022 (manifest and rider confirmation from one acceptance), FR-023 (pending or declined
 // changes never alter the manifest), FR-024 (change marks), A-7, A-11, A-12, A-16, DP-3, DP-5.
 // Contract: contracts/decision-module.md (Store transitions).
+// A4-CR-2: acceptChange rejects a wheelchair securement overflow (specs/002-wheelchair-securement-limit
+// FR-CR2-1, FR-CR2-3; the prototype's server-side validation, A-CR2-1).
 import type {
   AppData,
   ChangeRecord,
@@ -19,6 +21,7 @@ import type {
 } from './types';
 import { applyToWorld, computeImpact } from './impact';
 import { REASON_TEXT } from './decide';
+import { wheelchairBlock, wheelchairBlockText } from './securement';
 import { fmt, fmtWindow, windowEnd } from './time';
 
 export const SYSTEM_ACTOR = 'system';
@@ -251,8 +254,12 @@ export function acceptChange(
   if (!found.ok) return found;
   const req = found.value;
   // Recalculated against the current run before applying (A-16). The impact is not used to
-  // re-decide: the dispatcher has made the decision.
-  currentImpact(data, req);
+  // re-decide: the dispatcher has made the decision, except for the one hard limit below.
+  const impact = currentImpact(data, req);
+  // A4-CR-2 (FR-CR2-3): a wheelchair securement overflow can never be accepted, whatever the
+  // interface allows. Nothing is changed or recorded.
+  const blocked = wheelchairBlock(impact);
+  if (blocked) return { ok: false, error: wheelchairBlockText(blocked) };
   const accepted: ChangeRequest = { ...req, status: 'confirmed', decidedAt: now, decidedBy: dispatcher };
   let d = applyChange(
     data,

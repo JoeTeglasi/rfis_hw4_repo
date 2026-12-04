@@ -66,7 +66,9 @@ Requires Node.js 20 or later.
 cd frontend
 npm install
 npm run dev      # open the printed local URL
-npm test         # 44 domain and scenario tests
+npm test         # 54 domain and scenario tests
+npx playwright install chromium   # once, for the browser tests
+npm run test:e2e # browser acceptance tests (A4-CR-2)
 npm run build    # static build in frontend/dist
 ```
 

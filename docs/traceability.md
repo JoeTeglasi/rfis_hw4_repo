@@ -129,3 +129,19 @@ to V2 unless amended here.
 | G-129/G-130 privacy | Satisfied | Satisfied (suggestions are the rider's own times only) |
 | G-148/G-149 driver disruption | Partial | Unchanged (Q-6) |
 | G-26 rider not left without information | Harmed | Unchanged (Q-7) |
+
+---
+
+## A4-CR-2: wheelchair securement limit
+
+Change request A4-CR-2 (Frank, dispatcher), specified in
+[specs/002-wheelchair-securement-limit/spec.md](../specs/002-wheelchair-securement-limit/spec.md). The
+baseline rows above still apply, except where amended here.
+
+| Requirement | Evidence | Goal model reference | Code / implementation | Verified by | Status |
+|---|---|---|---|---|---|
+| **FR-CR2-1** No accepted change may raise on-board wheelchairs above the vehicle's securement capacity | A4-CR-2 "When a change would put more wheelchairs on a van than the van can tie down, the accept button works exactly as it does for a harmless change"; Frank 00:44:51 "I also keep an eye on vehicle capacity, lift equipment" | G-73, G-74, G-126 | `domain/impact.ts` › `computeImpact` (`wheelchairOverflow`) | `securement.test.ts` (overflow rule, pre-existing overflow ignored) | Fully satisfied |
+| **FR-CR2-2** Accept disabled for such a change (amends FR-018) | A4-CR-2 | G-74 | `views/dispatcher/DecisionPanel.tsx` | `e2e/wheelchair-securement.spec.ts` (AC-1) | Fully satisfied |
+| **FR-CR2-3** Store rejects the acceptance and changes nothing (server-side validation, A-CR2-1) | A4-CR-2 | G-74 | `domain/store.ts` › `acceptChange` | `securement.test.ts` (rejects S3; S2 still accepted); e2e forced click | Fully satisfied |
+| **FR-CR2-4** Error message: vehicle, trip, start time, origin, manifest wheelchair passengers, capacity, where the overflow occurs | A4-CR-2 (stated reason: a rider "stranded at the curb or riding unsecured") | G-76 | `domain/securement.ts` › `wheelchairBlock`, `wheelchairBlockText`; `DecisionPanel.tsx` (alert) | `securement.test.ts` (every field); e2e (AC-2) | Fully satisfied |
+| **FR-CR2-5** Never confirmed automatically (amends FR-011) | Derived from FR-CR2-1 ("impossible") | G-126, G-127 | `domain/impact.ts` › `computeImpact` (`capacityExceeded`) | `securement.test.ts` (run already over seat capacity) | Fully satisfied |
