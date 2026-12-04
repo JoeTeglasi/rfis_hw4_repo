@@ -129,3 +129,18 @@ to V2 unless amended here.
 | G-129/G-130 privacy | Satisfied | Satisfied (suggestions are the rider's own times only) |
 | G-148/G-149 driver disruption | Partial | Unchanged (Q-6) |
 | G-26 rider not left without information | Harmed | Unchanged (Q-7) |
+
+---
+
+## A4 (living) additions: change request A4-CR-2
+
+Change request A4-CR-2 from Frank (dispatcher): the accept button worked the same for a change that
+would put more wheelchairs on a van than it can tie down as for a harmless one. Spec: FR-CR2-1 with
+AC-1 and AC-2 ([spec.md](../specs/001-same-day-changes/spec.md), Revision History A4). Tasks
+T048–T053 ([tasks.md](../specs/001-same-day-changes/tasks.md), Phase 10).
+
+| Requirement | Evidence | Goal model reference | Code / implementation | Verified by | Status |
+|---|---|---|---|---|---|
+| **FR-CR2-1** A change that would increase wheelchair passengers beyond the vehicle's securement capacity can never be accepted | A4-CR-2 (Frank): "On a busy afternoon I could click straight through without the capacity problem ever stopping me"; Frank 00:50:52 "control over same-day changes, vehicle capacity, and shared routes" | G-73, G-72 | `domain/impact.ts` › `findWheelchairViolation` (`RouteImpact.wheelchairViolation`, also counted as capacity exceeded so it is never confirmed automatically); `domain/store.ts` › `acceptChange` refuses it | `wheelchair.test.ts` | Fully satisfied |
+| **FR-CR2-1 AC-1** Accept button disabled for such a change; changes within capacity accepted as before | A4-CR-2 (Frank) | G-73 | `views/dispatcher/DecisionPanel.tsx` (button `disabled`); `DispatcherView.tsx` passes the current impact (A-16) | `e2e/wheelchair-capacity.spec.ts` (AC-1, both boundary tests) | Fully satisfied. The prototype has no server, so no server can accept such a change; the server-side part applies if one is added |
+| **FR-CR2-1 AC-2** Error message with vehicle identifier, trip identifier, requested start and origin, wheelchair riders on the current manifest, securement capacity, and where on the run the violation begins and ends | A4-CR-2 (Frank) | G-72, G-75 | `domain/decide.ts` › `describeWheelchairViolation` (wording shared by screen and store); `DecisionPanel.tsx` (alert linked to the button with `aria-describedby`) | `wheelchair.test.ts` (explanation); `e2e/wheelchair-capacity.spec.ts` (AC-2) | Fully satisfied |

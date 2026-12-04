@@ -66,7 +66,8 @@ Requires Node.js 20 or later.
 cd frontend
 npm install
 npm run dev      # open the printed local URL
-npm test         # 44 domain and scenario tests
+npm test         # 52 domain and scenario tests
+npm run test:e2e # Playwright end-to-end tests (A4-CR-2); needs Chromium: npx playwright install chromium
 npm run build    # static build in frontend/dist
 ```
 
@@ -74,7 +75,7 @@ Use the buttons at the top to switch between **Rider (Janelle)**, **Dispatcher (
 **Driver**. **Reset demo** restores the seeded service day (simulated time 14:30). The
 [quickstart](specs/001-same-day-changes/quickstart.md) lists scenarios to try. For example,
 change Janelle's return trip to 16:30 (confirmed immediately), 15:45 (sent to the dispatcher)
-or 15:15 (exceeds wheelchair capacity).
+or 15:15 (exceeds wheelchair capacity: the dispatcher's accept button is disabled and the reason is shown, A4-CR-2).
 
 ## Roles and Responsibilities
 

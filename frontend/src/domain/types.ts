@@ -189,11 +189,53 @@ export interface RouteImpact {
   othersOutsideWindow: string[];
   requesterOutsideWindow: boolean;
   requesterPickupAfter: Minutes | null;
+  /** A4-CR-2: set when the change would exceed wheelchair securement capacity (FR-CR2-1). */
+  wheelchairViolation: WheelchairViolation | null;
   decision: Decision;
   reasons: DecisionReason[];
 }
 
 export type Decision = 'confirm' | 'route-to-dispatcher';
+
+/** A4-CR-2: one stop on the run, as named in the wheelchair securement explanation. */
+export interface StopRef {
+  tripId: string;
+  riderName: string;
+  kind: StopKind;
+  locationLabel: string;
+  /** Estimated time if the change were accepted. */
+  time: Minutes | null;
+}
+
+/**
+ * A4-CR-2 (FR-CR2-1, AC-2): the change would put more wheelchair riders on board than the
+ * vehicle has securement positions. Dispatcher only: it names other riders.
+ */
+export interface WheelchairViolation {
+  vehicleId: string;
+  vehicleLabel: string;
+  /** Wheelchair securement positions on the vehicle. */
+  capacity: number;
+  tripId: string;
+  riderName: string;
+  /** The trip's window start now, and the start the change asks for. */
+  currentWindowStart: Minutes;
+  requestedWindowStart: Minutes | null;
+  /** The trip's pickup location. */
+  originLabel: string;
+  /** Wheelchair riders on the run's current manifest who have not yet been dropped off. */
+  manifestWheelchairRiders: number;
+  /** Most wheelchair riders on board at once on the current manifest. */
+  peakOnboardNow: number;
+  /** Most wheelchair riders on board at once if the change were accepted. */
+  peakOnboardAfter: number;
+  /** Stop where the van would first carry more wheelchairs than it can secure. */
+  startsAt: StopRef;
+  /** Stop where it would drop back within capacity; null if it never does. */
+  endsAt: StopRef | null;
+  /** Wheelchair riders on board at startsAt. */
+  ridersOnBoard: string[];
+}
 
 /** What the rider may see before submitting (FR-004, FR-008). No other riders' data. */
 export interface RiderPreview {

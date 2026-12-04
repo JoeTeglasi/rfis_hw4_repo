@@ -1,6 +1,7 @@
 // Route impact: the only place stop times, windows and capacity are calculated.
 // Implements: FR-010 (impact on every stop), FR-013 (requester's own window unreachable),
 // FR-015 (one calculation for preview, decision and dispatcher view), A-4, A-13, A-15, A-16,
+// A4-CR-2: FR-CR2-1 (wheelchair securement violation, with what AC-2 needs to explain it),
 // research.md R-3, contracts/decision-module.md (simulateRun, computeImpact).
 // Pure functions: no clock, no React (constitution Principle V).
 import type {
@@ -10,7 +11,10 @@ import type {
   Run,
   Stop,
   StopEstimate,
+  StopRef,
   Trip,
+  Vehicle,
+  WheelchairViolation,
   World,
 } from './types';
 import { windowEnd } from './time';
@@ -136,6 +140,90 @@ function key(e: { tripId: string; kind: string }): string {
   return `${e.tripId}:${e.kind}`;
 }
 
+function peakWheelchairs(estimates: Iterable<StopEstimate>): number {
+  let peak = 0;
+  for (const e of estimates) if (!e.skipped) peak = Math.max(peak, e.onboardWheelchairs);
+  return peak;
+}
+
+/**
+ * A4-CR-2 (FR-CR2-1): does the change put more wheelchair riders on board than the vehicle can
+ * secure? It does when a stop goes over the limit that was not over it before the change, or
+ * when the peak on board rises further above the limit. A run already over the limit is not
+ * blamed on a change that leaves it no worse. Uses the same simulation as the rest of the impact
+ * (FR-015).
+ */
+function findWheelchairViolation(
+  change: ProposedChange,
+  world: World,
+  afterWorld: World,
+  vehicle: Vehicle,
+  runBefore: Run,
+  before: Map<string, StopEstimate>,
+  after: StopEstimate[],
+): WheelchairViolation | null {
+  const cap = vehicle.wheelchairPositions;
+  const peakNow = peakWheelchairs(before.values());
+  const peakAfter = peakWheelchairs(after);
+  const peakRose = peakAfter > cap && peakAfter > peakNow;
+  const causedHere = (e: StopEstimate): boolean =>
+    !e.skipped &&
+    e.onboardWheelchairs > cap &&
+    ((before.get(key(e))?.onboardWheelchairs ?? 0) <= cap || (peakRose && e.onboardWheelchairs > peakNow));
+  const start = after.findIndex(causedHere);
+  if (start < 0) return null;
+
+  const end = after.findIndex((e, i) => i > start && !e.skipped && e.onboardWheelchairs <= cap);
+  const ref = (i: number): StopRef => {
+    const e = after[i]!;
+    const t = afterWorld.trips[e.tripId]!;
+    const loc = e.kind === 'pickup' ? t.pickupLocationId : t.dropoffLocationId;
+    return {
+      tripId: e.tripId,
+      riderName: afterWorld.riders[t.riderId]?.name ?? t.riderId,
+      kind: e.kind,
+      locationLabel: afterWorld.locations[loc]?.label ?? loc,
+      time: e.time,
+    };
+  };
+
+  // Wheelchair riders on board where the violation begins.
+  const onboard = new Map<string, string>();
+  after.slice(0, start + 1).forEach((e, i) => {
+    const t = afterWorld.trips[e.tripId]!;
+    if (e.skipped || !usesWheelchair(afterWorld, t)) return;
+    if (e.kind === 'pickup') onboard.set(e.tripId, ref(i).riderName);
+    else onboard.delete(e.tripId);
+  });
+
+  // Wheelchair riders on the current manifest not yet dropped off.
+  const manifestTrips = new Set(
+    runBefore.stops
+      .filter((s) => s.kind === 'dropoff' && s.completedAt === null)
+      .map((s) => world.trips[s.tripId]!)
+      .filter((t) => t.status !== 'cancelled' && usesWheelchair(world, t))
+      .map((t) => t.id),
+  );
+
+  const trip = world.trips[change.tripId]!;
+  return {
+    vehicleId: vehicle.id,
+    vehicleLabel: vehicle.label,
+    capacity: cap,
+    tripId: trip.id,
+    riderName: world.riders[trip.riderId]?.name ?? trip.riderId,
+    currentWindowStart: trip.windowStart,
+    requestedWindowStart: change.kind === 'time-change' ? change.newWindowStart : null,
+    originLabel: world.locations[trip.pickupLocationId]?.label ?? trip.pickupLocationId,
+    manifestWheelchairRiders: manifestTrips.size,
+    peakOnboardNow: peakNow,
+    peakOnboardAfter: peakAfter,
+    startsAt: ref(start),
+    endsAt: end < 0 ? null : ref(end),
+    ridersOnBoard: [...onboard.values()],
+  };
+}
+
 /**
  * Impact of a proposed change on its run, comparing the run before and after
  * (contracts/decision-module.md). Called against the current world every time a pending
@@ -196,8 +284,20 @@ export function computeImpact(change: ProposedChange, world: World): RouteImpact
     )
     .map((e) => e.tripId);
 
+  const wheelchairViolation = findWheelchairViolation(
+    change,
+    world,
+    afterWorld,
+    vehicle,
+    runBefore,
+    before,
+    afterEstimates,
+  );
+
+  // A4-CR-2: a wheelchair securement violation always counts, so it is never confirmed
+  // automatically, even on a run that was already over its seat capacity (FR-CR2-1, FR-011).
   const capacityExceeded =
-    !beforeOverCapacity && rows.some((r) => r.overCapacityAfter);
+    (!beforeOverCapacity && rows.some((r) => r.overCapacityAfter)) || wheelchairViolation !== null;
 
   const requesterPickup = afterEstimates.find(
     (e) => e.tripId === change.tripId && e.kind === 'pickup',
@@ -215,6 +315,7 @@ export function computeImpact(change: ProposedChange, world: World): RouteImpact
     othersOutsideWindow,
     requesterOutsideWindow,
     requesterPickupAfter: requesterPickup?.time ?? null,
+    wheelchairViolation,
   };
   const { decision, reasons } = decideChange(partial);
   return { ...partial, decision, reasons };

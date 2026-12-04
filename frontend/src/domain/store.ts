@@ -4,6 +4,7 @@
 // FR-018 (dispatcher accepts), FR-019 (decline needs a reason), FR-020 (every event recorded),
 // FR-022 (manifest and rider confirmation from one acceptance), FR-023 (pending or declined
 // changes never alter the manifest), FR-024 (change marks), A-7, A-11, A-12, A-16, DP-3, DP-5.
+// A4-CR-2: FR-CR2-1 (acceptance refused when wheelchair securement capacity would be exceeded).
 // Contract: contracts/decision-module.md (Store transitions).
 import type {
   AppData,
@@ -18,7 +19,7 @@ import type {
   Trip,
 } from './types';
 import { applyToWorld, computeImpact } from './impact';
-import { REASON_TEXT } from './decide';
+import { REASON_TEXT, wheelchairViolationMessage } from './decide';
 import { fmt, fmtWindow, windowEnd } from './time';
 
 export const SYSTEM_ACTOR = 'system';
@@ -251,8 +252,12 @@ export function acceptChange(
   if (!found.ok) return found;
   const req = found.value;
   // Recalculated against the current run before applying (A-16). The impact is not used to
-  // re-decide: the dispatcher has made the decision.
-  currentImpact(data, req);
+  // re-decide: the dispatcher has made the decision, except that a change exceeding wheelchair
+  // securement capacity can never be accepted (A4-CR-2, FR-CR2-1). Nothing changes.
+  const impact = currentImpact(data, req);
+  if (impact.wheelchairViolation) {
+    return { ok: false, error: wheelchairViolationMessage(impact.wheelchairViolation) };
+  }
   const accepted: ChangeRequest = { ...req, status: 'confirmed', decidedAt: now, decidedBy: dispatcher };
   let d = applyChange(
     data,

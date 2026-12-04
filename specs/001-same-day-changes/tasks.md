@@ -196,6 +196,26 @@ Web app, front end only: `frontend/src/`, `frontend/tests/` (plan.md, Project St
 
 ---
 
+## Phase 10: A4-CR-2 wheelchair securement capacity blocks acceptance
+
+**Purpose**: implement FR-CR2-1 with AC-1 and AC-2 (spec.md Revision History, A4). The spec was revised first (Principle IV).
+
+**Independent Test**: submit Janelle's return trip at 15:15 (S3); in the dispatcher view the accept button is disabled with the explanation; 15:45 (S2) is still accepted as before.
+
+### Tests for A4-CR-2 ⚠️
+
+- [X] T048 [P] Write tests in `frontend/tests/wheelchair.test.ts`: S3 has a wheelchair violation naming Van 07, its 2 positions, the trip, its requested start and origin, the current manifest's wheelchair count and the start and end stops; S1, S2 and a cancellation have none; `acceptChange` rejects S3 without changing state and still accepts S2; a run filled after submission blocks acceptance, and a freed position allows it (A-16); the violation always routes to the dispatcher even if the run was already over seat capacity (FR-CR2-1, FR-011)
+- [X] T049 [P] Write Playwright tests in `frontend/e2e/wheelchair-capacity.spec.ts`: for S3 the accept button is disabled and the alert contains the AC-2 details; decline still works; for S2 accept is enabled and accepts (AC-1, AC-2, boundary)
+
+### Implementation for A4-CR-2
+
+- [X] T050 Add `WheelchairViolation` to `RouteImpact` in `frontend/src/domain/types.ts`, computed in `computeImpact` (`frontend/src/domain/impact.ts`) from the same simulation as the rest of the impact (FR-015); count it as capacity exceeded so it never confirms automatically
+- [X] T051 Add `describeWheelchairViolation` (wording shared by the screen and the store) in `frontend/src/domain/decide.ts`, and reject acceptance in `acceptChange` (`frontend/src/domain/store.ts`) when the current impact has a violation
+- [X] T052 Disable "Accept change" and show the explanation as an alert linked to the button in `frontend/src/views/dispatcher/DecisionPanel.tsx`; pass the impact from `DispatcherView.tsx`
+- [X] T053 Add Playwright (`@playwright/test`, `playwright.config.ts`, `npm run test:e2e`); run unit and end-to-end tests and `npm run build`; update `docs/traceability.md`
+
+---
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies
@@ -209,6 +229,7 @@ Web app, front end only: `frontend/src/`, `frontend/tests/` (plan.md, Project St
 - **US5 (Phase 7)**: depends on the transitions from US1–US3
 - **Polish (Phase 8)**: depends on all stories
 - **V2 (Phase 9)**: depends on V1 being frozen (tag `v1.0`) and on the revised spec
+- **A4-CR-2 (Phase 10)**: depends on V2 and on the revised spec (FR-CR2-1)
 
 ### Within Each User Story
 

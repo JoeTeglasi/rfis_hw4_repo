@@ -18,6 +18,7 @@
 |---|---|---|
 | V1 (tag `v1.0`) | 2026-11-18 | Initial specification |
 | V2 | 2026-11-18 | Revised from the V1 evaluation ([docs/evaluation-v1.md](../../docs/evaluation-v1.md)). New: FR-025 (rider's own arrival time, O-2), FR-026 (offer pickup times that confirm immediately, O-1 and O-4), FR-027 (explain an unreachable window, O-3), FR-028 (affected-rider summary for the dispatcher, O-9). Amended: FR-004, FR-005, A-17 (fixed simulated time, O-10). New: A-19, SC-009, SC-010, Q-6, Q-7. Unchanged and still open: O-5, O-6, O-7, O-8. Sections changed in V2 are marked **(V2)**. |
+| A4 (living) | 2026-12-04 | Change request A4-CR-2 (Frank, dispatcher): the accept button worked the same for a change that would leave a wheelchair rider without a securement position as for a harmless one. New: FR-CR2-1 (a change that puts more wheelchairs on a vehicle than it can secure can never be accepted), with AC-1 (accept disabled) and AC-2 (an explanation naming the vehicle, trip, current wheelchair count, capacity and where on the run the violation happens). Amended: US2 scenario 4, edge case for a run that changes while pending. New: SC-011. Sections changed are marked **(A4-CR-2)**. |
 
 ## Selected Stakeholder Goals
 
@@ -121,11 +122,13 @@ Janelle requests a pickup time that would push another rider's pickup outside th
 1. **Given** a requested change would push another rider's pickup outside its window, **When** the rider submits it, **Then** the change is not applied, the rider sees "pending dispatcher review" and that their original pickup still stands, and the change appears in the dispatcher's pending queue.
 2. **Given** a requested change would exceed the van's wheelchair or seating capacity at any point on the run, **When** the rider submits it, **Then** it is routed to the dispatcher in the same way.
 3. **Given** a pending change, **When** the dispatcher opens it, **Then** they see, on one screen, every stop on the run whose time changes with its old and new estimated time and pickup window, which pickups would fall outside their windows, the onboard wheelchair and seat counts against the van's capacity along the run, and each rider's mobility needs.
-4. **Given** the dispatcher has the impact on screen, **When** they accept the change, **Then** it is applied, the rider sees a confirmation, and the driver's manifest is updated.
+4. **Given** the dispatcher has the impact on screen, **When** they accept the change, **Then** it is applied, the rider sees a confirmation, and the driver's manifest is updated. **(A4-CR-2)** This applies only to a change that would not put more wheelchair riders on board than the van has securement positions (scenario 9).
 5. **Given** the dispatcher has the impact on screen, **When** they decline the change, **Then** they must enter a reason, the original trip stands, the driver's manifest is unchanged, and the rider sees "not accepted" with that reason.
 6. **(V2)** **Given** a change was declined, **When** the rider views the trip, **Then** she sees the dispatcher's reason and up to 3 pickup times that would be confirmed immediately now.
 7. **(V2)** **Given** the van cannot reach the rider within the window she requested, **When** she reviews the change, **Then** she is told plainly that the van cannot reach her in that window and when it could, rather than shown an estimate that contradicts her window.
 8. **(V2)** **Given** a pending change, **When** the dispatcher opens it, **Then** a summary above the impact table names each rider who would be affected and why (pushed outside their window, or over capacity at their stop).
+9. **(A4-CR-2)** **Given** a pending change would put more wheelchair riders on board than the van has securement positions at any point on the run, as the run stands now, **When** the dispatcher opens it, **Then** the accept button is disabled and an error message says why: the vehicle, the trip (its identifier, requested start time and origin), the number of wheelchair riders on the current manifest, the van's securement capacity, and where on the run the violation would begin and end. The dispatcher can still decline the change with a reason.
+10. **(A4-CR-2)** **Given** the accept transition is called for a change that would exceed wheelchair securement capacity on the run as it stands now, **When** it runs, **Then** the change is rejected, nothing changes, and the dispatcher sees the same explanation.
 
 ---
 
@@ -183,7 +186,7 @@ When a rider calls back unhappy, Frank opens the change history and sees exactly
 - **A second change submitted while one is pending for the same trip**: not allowed. The rider sees that the earlier change is still pending (A-12).
 - **Cancelling a trip that has a pending change**: allowed. The pending change is withdrawn and recorded as withdrawn, and the cancellation is confirmed (A-12).
 - **Change that moves a pickup later so a downstream pickup becomes late, but still inside its window**: not counted as affecting that rider under the window-based reading (A-3). It is confirmed automatically. This is deliberate in V1 and is open question Q-3.
-- **The run changes while a change is pending**, for example because another change on the same run was accepted: the dispatcher sees the impact recalculated against the current run, and acceptance uses the current impact. The pending change is not re-decided automatically, even if it would now affect no one (A-16).
+- **The run changes while a change is pending**, for example because another change on the same run was accepted: the dispatcher sees the impact recalculated against the current run, and acceptance uses the current impact. The pending change is not re-decided automatically, even if it would now affect no one (A-16). **(A4-CR-2)** The wheelchair securement check (FR-CR2-1) also uses the current run, so a change blocked earlier can be accepted once a wheelchair position is freed, and a change that was safe when the screen was drawn is rejected if the run has since filled up.
 - **(V2) No time nearby would be confirmed immediately**: the rider is told that no nearby time can be confirmed right away, and that she can still submit her request for the dispatcher.
 - **Many same-day changes on one run**: no limit or warning in V1. C-7 is unresolved (Q-4).
 - **Rider with a personal care attendant**: the attendant occupies a seat for capacity purposes and is shown on the driver's manifest as riding at no charge. The manifest note is existing seeded data (G-35, deferred); the seat counts toward capacity (A-13).
@@ -268,6 +271,14 @@ Each requirement lists the goals it satisfies and its evidence.
 - **FR-028**: For a pending change, the dispatcher's view MUST show, above the impact table, a summary naming each rider who would be affected and why (pickup pushed outside window with the new time, or vehicle over capacity at their stop).
   *Goals: G-153, G-75 · Evidence: "show me every rider and window that gets hit before I accept the change" (Frank 00:47:38) · O-9*
 
+**(A4-CR-2) Requirements added from change request A4-CR-2**
+
+- **FR-CR2-1**: It is impossible for a change to be accepted if it would increase the number of wheelchair passengers on a vehicle beyond its wheelchair securement capacity.
+  *Goals: G-73, G-72, G-75 · Evidence: A4-CR-2 (Frank): "When a change would put more wheelchairs on a van than the van can tie down, the accept button works exactly as it does for a harmless change. On a busy afternoon I could click straight through without the capacity problem ever stopping me"; stated reason: "A van that arrives with no free securement position leaves a wheelchair rider stranded at the curb or riding unsecured." Also "I'd still need control over same-day changes, vehicle capacity, and shared routes" (Frank 00:50:52)*
+  - *Reading (Inferred):* a change exceeds capacity when, on the run as it stands at the moment of acceptance (A-16), some stop would have more wheelchair riders on board than the vehicle's securement positions and that stop was not already over the limit before the change, or the peak number on board would rise further above the limit. The same rule stops such a change from ever being confirmed automatically (FR-011).
+  - **AC-1** (automated): attempting to accept such a change is prevented. The dispatcher's accept button is disabled. The prototype has no server (all state is in the browser), so no server can accept such a change and the server-side validation part of AC-1 is met as the prototype stands; it applies if a server is added later. The accept transition in the domain store applies the same rule (Principle V: decision logic lives in the domain module, not the screen). Boundary: changes within capacity are accepted exactly as before.
+  - **AC-2** (automated): whenever the accept button is disabled for this reason, an error message explains that the change cannot be accepted because it would exceed wheelchair securement capacity, and gives the vehicle identifier; the trip identifier, requested start time and origin; the number of wheelchair passengers on the current manifest; the vehicle's maximum wheelchair securement capacity; and where on the run the violation would occur (the stop where it begins and the stop where it ends, with estimated times).
+
 ### Prototype Requirements
 
 These support demonstrating and evaluating the prototype. They do not come from stakeholders.
@@ -334,6 +345,7 @@ These are not blocking. V1 implements the stated default so the question can be 
 - **SC-008**: Every rider task can be completed using the keyboard alone.
 - **SC-009 (V2)**: In 100% of previews and confirmations, the rider sees her own estimated arrival time before she submits and after it is confirmed.
 - **SC-010 (V2)**: 100% of suggested pickup times, when chosen and submitted without other changes in between, are confirmed immediately.
+- **SC-011 (A4-CR-2)**: In 100% of attempts, 0 changes that would exceed a vehicle's wheelchair securement capacity are accepted. Every such attempt in the dispatcher view shows a disabled accept button and the FR-CR2-1 AC-2 explanation. Changes within capacity are accepted exactly as before.
 
 ## Dependencies
 

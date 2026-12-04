@@ -457,3 +457,23 @@ td.over {
   margin: 4px 0 0;
   padding-left: 1.1rem;
 }
+
+/* A4-CR-2: accept blocked because wheelchair securement capacity would be exceeded (FR-CR2-1). */
+.blocked {
+  background: var(--bad-bg);
+  color: var(--bad-text);
+  border: 2px solid var(--bad-text);
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin: 8px 0;
+}
+
+.blocked-headline {
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+
+.blocked ul {
+  margin: 0 0 6px;
+  padding-left: 20px;
+}
