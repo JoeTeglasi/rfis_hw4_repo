@@ -1,6 +1,7 @@
 // Dispatcher view: pending queue, impact of the selected change, decision, history.
 // Implements: FR-016–FR-021. The impact is computed by the domain module against the current
 // state every render (FR-015, A-16); this component holds no impact logic (Principle V).
+// A4-CR-2: the same impact is passed to the Decision panel (FR-CR2-2, FR-CR2-4).
 import { useState } from 'react';
 import { useAppState } from '../../state/AppState';
 import { currentImpact, pendingQueue } from '../../domain/store';
@@ -39,6 +40,7 @@ export function DispatcherView() {
               <DecisionPanel
                 key={selected.id}
                 request={selected}
+                impact={impact}
                 onDecided={(msg) => {
                   setLastDecision(msg);
                   setSelectedId(null);

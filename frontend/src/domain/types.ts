@@ -1,5 +1,6 @@
 // Entity types for the same-day change prototype.
 // Implements: data-model.md (all entities). Supports FR-001–FR-024.
+// A4-CR-2: StopRef, WheelchairOverflow (specs/002-wheelchair-securement-limit, FR-CR2-1, FR-CR2-4).
 // Times are minutes after midnight on the simulated service day.
 
 export type Minutes = number;
@@ -179,13 +180,48 @@ export interface ProposedChange {
   newWindowStart: Minutes | null;
 }
 
+/** A4-CR-2: one stop on a run, as named in the wheelchair-overflow message (FR-CR2-4). */
+export interface StopRef {
+  tripId: string;
+  kind: StopKind;
+  riderName: string;
+  locationLabel: string;
+  time: Minutes | null;
+}
+
+/** A4-CR-2: a stretch of the run where the change raises on-board wheelchairs above capacity. */
+export interface WheelchairOverflowStretch {
+  /** First stop where on-board wheelchairs exceed the securement positions. */
+  from: StopRef;
+  /** Stop where the count is back within capacity; null if not before the run ends. */
+  until: StopRef | null;
+  peakWheelchairs: number;
+  /** Wheelchair riders on board at the peak, after the change. */
+  ridersOnBoard: string[];
+}
+
+/** A4-CR-2: present only when the change violates FR-CR2-1. */
+export interface WheelchairOverflow {
+  /** The vehicle's wheelchair securement positions. */
+  capacity: number;
+  /** Wheelchair riders on the current manifest whose trips are not completed or cancelled (A-CR2-2). */
+  manifestWheelchairRiders: string[];
+  /** Most wheelchairs on board at once on the current manifest, stops still to come (A-CR2-2). */
+  manifestPeakOnBoard: number;
+  /** At least one. */
+  stretches: WheelchairOverflowStretch[];
+}
+
 export interface RouteImpact {
   requestKind: ChangeKind;
   tripId: string;
   runId: string;
   vehicle: Vehicle;
   rows: ImpactRow[];
+  /** A4-CR-2 (FR-CR2-5): also true whenever wheelchairOverflow is set. */
   capacityExceeded: boolean;
+  /** A4-CR-2 (FR-CR2-1): null when the change does not overfill the wheelchair positions. */
+  wheelchairOverflow: WheelchairOverflow | null;
   othersOutsideWindow: string[];
   requesterOutsideWindow: boolean;
   requesterPickupAfter: Minutes | null;
