@@ -393,6 +393,40 @@ td.over {
   margin-top: 12px;
 }
 
+/* A4-CR-2 (FR-CR2-4): why Accept is disabled. Text carries the meaning, not colour alone. */
+.block-alert {
+  background: var(--bad-bg);
+  color: var(--bad-text);
+  border: 2px solid var(--bad-text);
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin: 8px 0 12px;
+}
+
+.block-alert p {
+  margin: 4px 0;
+}
+
+.block-facts {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0;
+}
+
+.block-facts div {
+  display: grid;
+  grid-template-columns: minmax(10rem, 16rem) 1fr;
+  gap: 8px;
+}
+
+.block-facts dt {
+  font-weight: 700;
+}
+
+.block-facts dd {
+  margin: 0;
+}
+
 .history {
   margin-top: 8px;
 }
