@@ -77,3 +77,25 @@ Use the buttons at the top to switch between **Rider (Janelle)**, **Dispatcher (
 [quickstart](specs/001-same-day-changes/quickstart.md) lists scenarios to try. For example,
 change Janelle's return trip to 16:30 (confirmed immediately), 15:45 (sent to the dispatcher)
 or 15:15 (exceeds wheelchair capacity).
+
+## HW4
+
+### Deliverables
+
+| Deliverable | Links |
+| --- | --- |
+| 1. Mode branches | [Living Spec](https://github.com/JoeTeglasi/rfis_hw4_repo/tree/a4-living-joe)<br>[Accumulated Changes](https://github.com/JoeTeglasi/rfis_hw4_repo/tree/a4-accumulated-joe) |
+| 2. Prototype V3 URL | [Prototype V3](https://joeteglasi.github.io/rfis_hw4_dist/dist/) |
+| 3. Change Request Analysis | [analysis.md](docs/a4/analysis.md) |
+| 4. Quality Requirement and Evidence | [quality-requirement.md](docs/a4/quality-requirement.md)<br>[evidence-living.md](docs/a4/evidence-living.md)<br>[evidence-accumulated.md](docs/a4/evidence-accumulated.md) |
+| 5. Traceability Matrix | [traceability-matrix.md](docs/a4/traceability-matrix.md) |
+| 6. Learning Log | [learning-log-a4.md](docs/a4/learning-log-a4.md) |
+
+## Roles and Responsibilities
+
+NOTE: This division of work was suggested by Prof. Breaux for our specific situation.
+
+| Person | Responsibilities |
+| --- | --- |
+| Matthew Zwang | HW3 (all) |
+| Joe Teglasi   | HW4 (all) |
